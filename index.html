@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Código Simplificado Magalu</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #f5f7fb;
+            --surface: #ffffff;
+            --border: #d0d7e3;
+            --accent: #0057ff;
+            --accent-dark: #0040c1;
+            --text: #1f2937;
+            --muted: #6b7280;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0f172a;
+                --surface: #161f36;
+                --border: #24304d;
+                --accent: #4d8dff;
+                --accent-dark: #3871d1;
+                --text: #e5ecff;
+                --muted: #9ca3af;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+       .wrapper {
+            max-width: 1024px;
+            margin: 0 auto;
+            padding: clamp(1rem, 2vw, 2rem);
+            display: flex;
+            flex-direction: column;
+            gap: clamp(1.25rem, 2vw, 2rem);
+        }
+
+        header h1 {
+            font-size: clamp(1.5rem, 4vw, 2rem);
+            margin: 0 0 0.25rem;
+        }
+
+        header p {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: clamp(1rem, 2vw, 1.5rem);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            box-shadow: 0 12px 22px -18px rgba(15, 23, 42, 0.45);
+        }
+
+        label {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .toolbar button {
+            border: 1px solid var(--border);
+            background: transparent;
+            color: inherit;
+            padding: 0.35rem 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.2s ease, border-color 0.2s ease;
+        }
+
+        .toolbar button:hover,
+        .toolbar button:focus-visible {
+            border-color: var(--accent);
+            background: rgba(0, 87, 255, 0.08);
+            outline: none;
+        }
+
+        .toolbar button[data-command="clear"] {
+            margin-left: auto;
+            border-color: transparent;
+            color: var(--muted);
+        }
+
+        .toolbar button[data-command="clear"]:hover,
+        .toolbar button[data-command="clear"]:focus-visible {
+            color: #dc2626;
+            background: rgba(220, 38, 38, 0.1);
+        }
+
+        .editable {
+            min-height: 220px;
+            padding: 1rem;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            line-height: 1.6;
+            background: #ffffff;
+            color: #000000;
+            overflow-y: auto;
+        }
+
+        .editable:focus {
+            outline: 2px solid rgba(0, 87, 255, 0.25);
+            outline-offset: 2px;
+        }
+
+        .editable[data-placeholder]:empty::before {
+            content: attr(data-placeholder);
+            color: var(--muted);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 240px;
+            padding: 1rem;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-family: "Fira Code", "Cascadia Code", Consolas, monospace;
+            background: rgba(15, 23, 42, 0.65);
+            color: #f8fafc;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: 2px solid rgba(0, 87, 255, 0.25);
+            outline-offset: 2px;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .actions button {
+            border: none;
+            border-radius: 10px;
+            padding: 0.65rem 1.4rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 6px 20px -12px var(--accent);
+        }
+
+        .btn-primary:hover,
+        .btn-primary:focus-visible {
+            background: var(--accent-dark);
+            transform: translateY(-1px);
+            outline: none;
+        }
+
+        .btn-secondary {
+            background: rgba(15, 23, 42, 0.08);
+            color: inherit;
+        }
+
+        .btn-secondary:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .status {
+            font-size: 0.9rem;
+            color: var(--muted);
+            min-height: 1.4rem;
+        }
+
+        .status[data-success="true"] {
+            color: #16a34a;
+        }
+
+        .status[data-success="false"] {
+            color: #dc2626;
+        }
+
+        .tips {
+            font-size: 0.9rem;
+            color: var(--muted);
+            display: grid;
+            gap: 0.35rem;
+        }
+
+        .tips strong {
+            color: inherit;
+        }
+
+        @media (max-width: 720px) {
+            .toolbar button[data-command="clear"] {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .actions button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="wrapper">
+        <header>
+            <h1>Gerador de Descrição Magalu</h1>
+            <p>Monte o texto com formatação livre e gere o HTML simplificado aceito pelo marketplace.</p>
+        </header>
+
+        <section class="panel">
+            <label for="editor">1. Texto formatado</label>
+            <div class="toolbar" role="group" aria-label="Ferramentas de formatação">
+                <button type="button" data-command="bold"><strong>Negrito</strong></button>
+                <button type="button" data-command="italic"><em>Itálico</em></button>
+                <button type="button" data-command="formatBlock" data-value="P">Parágrafo</button>
+                <button type="button" data-command="insertLineBreak">Quebra de linha</button>
+                <button type="button" data-command="clear">Limpar tudo</button>
+            </div>
+            <div id="editor"
+                 class="editable"
+                 contenteditable="true"
+                 spellcheck="false"
+                 data-placeholder="Digite ou cole sua descrição aqui. Utilize a barra de ferramentas ou os atalhos padrão (Ctrl+B, Ctrl+I...).">
+            </div>
+            <div class="tips">
+                <div><strong>Dica:</strong> pule uma linha para criar espaçamento extra. Listas serão convertidas para parágrafos com marcadores simples.</div>
+                <div>Itálico é exportado como <code>&lt;i&gt;</code>. Ajuste manualmente se o portal não aceitar a tag.</div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <label for="output">2. Código HTML simplificado</label>
+            <textarea id="output" readonly placeholder='Clique em "Gerar código" para criar o HTML enxuto.'></textarea>
+            <div class="actions">
+                <button type="button" class="btn-primary" id="generate">Gerar código</button>
+                <button type="button" class="btn-secondary" id="copy" disabled>Copiar código</button>
+                <span id="status" class="status" role="status" aria-live="polite"></span>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const editor = document.getElementById('editor');
+        const output = document.getElementById('output');
+        const generateBtn = document.getElementById('generate');
+        const copyBtn = document.getElementById('copy');
+        const status = document.getElementById('status');
+
+        const inlineMap = {
+            B: 'strong',
+            STRONG: 'strong',
+            EM: 'i',
+            I: 'i'
+        };
+
+        const blockTags = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI']);
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function sanitizeInline(node) {
+            const parts = [];
+
+            node.childNodes.forEach(child => {
+                if (child.nodeType === Node.TEXT_NODE) {
+                    const text = child.textContent.replace(/\s+/g, ' ');
+                    if (text.length) {
+                        parts.push(escapeHtml(text));
+                    }
+                    return;
+                }
+
+                if (child.nodeType !== Node.ELEMENT_NODE) {
+                    return;
+                }
+
+                const tag = child.tagName;
+
+                if (tag === 'BR') {
+                    parts.push('<br>');
+                    return;
+                }
+
+                if (inlineMap[tag]) {
+                    const inner = sanitizeInline(child);
+                    if (inner.length) {
+                        parts.push(`<${inlineMap[tag]}>${inner}</${inlineMap[tag]}>`);
+                    }
+                    return;
+                }
+
+                if (tag === 'UL' || tag === 'OL') {
+                    child.querySelectorAll('li').forEach(li => {
+                        const inner = sanitizeInline(li);
+                        if (inner.length) {
+                            parts.push(`- ${inner}<br>`);
+                        }
+                    });
+                    return;
+                }
+
+                const inner = sanitizeInline(child);
+                if (inner.length) {
+                    parts.push(inner);
+                }
+            });
+
+            const html = parts.join('')
+                .replace(/\s+/g, ' ')
+                .replace(/ ?<br>/g, '<br>')
+                .replace(/<br> /g, '<br>');
+
+            return html.trim();
+        }
+
+        function nodeLooksEmpty(node) {
+            return !node.textContent.trim() && node.querySelectorAll && node.querySelectorAll('br').length > 0;
+        }
+
+        function simplifyHtml(html) {
+            const temp = document.createElement('div');
+            temp.innerHTML = html;
+
+            const result = [];
+
+            Array.from(temp.childNodes).forEach(child => processBlock(child, result));
+
+            const cleaned = result
+                .filter((item, idx, arr) => {
+                    if (item !== '<br>') {
+                        return true;
+                    }
+                    return !(idx > 0 && arr[idx - 1] === '<br>');
+                })
+                .join('\n');
+
+            return cleaned.trim();
+        }
+
+        function processBlock(node, outputBuffer) {
+            if (node.nodeType === Node.TEXT_NODE) {
+                const text = node.textContent.replace(/\s+/g, ' ').trim();
+                if (text.length) {
+                    outputBuffer.push(`<p>${escapeHtml(text)}</p>`);
+                }
+                return;
+            }
+
+            if (node.nodeType !== Node.ELEMENT_NODE) {
+                return;
+            }
+
+            const tag = node.tagName;
+
+            if (tag === 'BR') {
+                outputBuffer.push('<br>');
+                return;
+            }
+
+            if (tag === 'UL' || tag === 'OL') {
+                node.querySelectorAll('li').forEach(li => {
+                    processBlock(li, outputBuffer);
+                });
+                return;
+            }
+
+            if (blockTags.has(tag)) {
+                if (nodeLooksEmpty(node)) {
+                    outputBuffer.push('<br>');
+                    return;
+                }
+
+                const inner = sanitizeInline(node);
+                if (inner.length) {
+                    if (tag === 'LI') {
+                        outputBuffer.push(`<p>- ${inner}</p>`);
+                        return;
+                    }
+
+                    outputBuffer.push(`<p>${inner}</p>`);
+                } else {
+                    outputBuffer.push('<br>');
+                }
+                return;
+            }
+
+            // Fallback: process children recursively so nothing importante se perde.
+            Array.from(node.childNodes).forEach(child => processBlock(child, outputBuffer));
+        }
+
+        function showStatus(message, success) {
+            status.textContent = message;
+            if (success === undefined) {
+                status.removeAttribute('data-success');
+                return;
+            }
+            status.dataset.success = success ? 'true' : 'false';
+        }
+
+        function handleToolbar(event) {
+            const button = event.target.closest('button[data-command]');
+            if (!button) {
+                return;
+            }
+
+            const command = button.dataset.command;
+
+            if (command === 'clear') {
+                editor.innerHTML = '';
+                showStatus('Editor limpo.', true);
+                return;
+            }
+
+            if (command === 'insertLineBreak') {
+                document.execCommand('insertLineBreak');
+                document.execCommand('insertLineBreak');
+                return;
+            }
+
+            editor.focus();
+            const value = button.dataset.value || null;
+            document.execCommand(command, false, value);
+        }
+
+        function generateCode() {
+            const rawHtml = editor.innerHTML;
+            const simplified = simplifyHtml(rawHtml);
+
+            output.value = simplified;
+            copyBtn.disabled = simplified.length === 0;
+
+            if (simplified.length) {
+                showStatus('Código gerado! Revise e copie quando estiver pronto.', true);
+            } else {
+                showStatus('Não há conteúdo para exportar.', false);
+            }
+        }
+
+        async function copyToClipboard() {
+            const value = output.value;
+            if (!value.length) {
+                return;
+            }
+
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(value);
+                } else {
+                    output.select();
+                    document.execCommand('copy');
+                    output.setSelectionRange(0, 0);
+                }
+                showStatus('Código copiado!', true);
+            } catch (error) {
+                console.error(error);
+                showStatus('Não foi possível copiar automaticamente. Selecione o texto manualmente.', false);
+            }
+        }
+
+        document.querySelector('.toolbar').addEventListener('click', handleToolbar);
+        generateBtn.addEventListener('click', generateCode);
+        copyBtn.addEventListener('click', copyToClipboard);
+
+        editor.addEventListener('input', () => {
+            if (!output.value.length) {
+                showStatus('', undefined);
+            }
+        });
+
+        output.addEventListener('focus', () => {
+            if (output.value.length) {
+                output.select();
+            }
+        });
+    </script>
+</body>
+</html>
